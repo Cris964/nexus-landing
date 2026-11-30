@@ -1445,6 +1445,44 @@ html.menu-open{overflow:hidden}
 .price-split{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;margin:clamp(26px,3.2vw,38px) 0 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted);text-align:center}
 .price-split strong{color:var(--ink);font-weight:600}
 .price-split .plus{color:var(--accent);font-family:var(--label);font-size:16px}
+
+/* ---------- péndulo del logo (hero) ---------- */
+.hero{position:relative}
+.pend{
+  position:absolute; top:0; left:50%; width:1px; height:0;
+  z-index:3; pointer-events:none;
+}
+.pend-rope{
+  position:absolute; top:0; left:0; width:1px; height:var(--len,190px);
+  background:linear-gradient(180deg, rgba(120,130,200,.05), rgba(120,130,200,.55));
+  transform-origin:top center;
+}
+.pend-body{
+  position:absolute; top:var(--len,190px); left:0;
+  transform:translate(-50%,-50%);
+  width:64px; height:64px; border-radius:18px;
+  display:grid; place-items:center;
+  background:#fff; color:#1b1f3a;
+  box-shadow:0 18px 40px rgba(20,26,70,.22), 0 2px 0 rgba(255,255,255,.9) inset;
+  pointer-events:auto; cursor:grab; touch-action:none;
+  will-change:transform;
+}
+.pend-body:active{cursor:grabbing}
+.pend-body svg{width:34px;height:34px}
+.pend-hint{
+  position:absolute; top:calc(var(--len,190px) + 52px); left:0;
+  transform:translateX(-50%);
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--muted); white-space:nowrap; opacity:.8;
+}
+@media (max-width:760px){
+  .pend{--len:132px}
+  .pend-body{width:54px;height:54px;border-radius:16px}
+  .pend-body svg{width:28px;height:28px}
+  .pend-hint{display:none}
+}
+@media (prefers-reduced-motion: reduce){ .pend{display:none} }
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4NCiAgPGRlZnM+DQogICAgPGxpbmVhckdyYWRpZW50IGlkPSJsb2dvR3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzYzNjZmMSIgLz4NCiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzEwYjk4MSIgLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIA0KICA8cGF0aA0KICAgIGQ9Ik0yNSAyMFY4MEw0NSA1MEw3NSA4MFYyMEw1NSA1MEwyNSAyMFoiDQogICAgZmlsbD0idXJsKCNsb2dvR3JhZGllbnQpIg0KICAvPg0KICANCiAgPGNpcmNsZSBjeD0iMjUiIGN5PSIyMCIgcj0iNSIgZmlsbD0iI2E1YjRmYyIgLz4NCiAgPGNpcmNsZSBjeD0iNzUiIGN5PSI4MCIgcj0iNSIgZmlsbD0iIzZlZTdiNyIgLz4NCjwvc3ZnPg0K">
   <link rel="canonical" href="https://www.nexusgrouptec.com/">
@@ -1540,6 +1578,14 @@ html.menu-open{overflow:hidden}
 
 <main id="main">
 <section class="hero" id="inicio">
+  <div class="pend" aria-hidden="true">
+    <div class="pend-rope" id="pendRope"></div>
+    <div class="pend-body" id="pendBody" title="Arrástrame">
+      <svg viewBox="0 0 100 100"><use href="#mk"/></svg>
+    </div>
+    <div class="pend-hint">Arrástralo</div>
+  </div>
+
   <div class="wrap">
     <div class="signal" aria-hidden="true">
       <span class="signal-line"></span>
@@ -2314,5 +2360,75 @@ html.menu-open{overflow:hidden}
   }
 })();
 </script>
+
+<script>
+/* Péndulo del logo: física simple (gravedad + amortiguación) con arrastre. */
+(function(){
+  var body = document.getElementById('pendBody');
+  if (!body) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var rope = document.getElementById('pendRope');
+  var wrap = body.closest('.pend');
+  var ang = 0.16, vel = 0, dragging = false, px = 0, lastX = 0, lastT = 0, grabAng = 0;
+  var L = function(){ return wrap ? getComputedStyle(wrap).getPropertyValue('--len').trim() || '190px' : '190px'; };
+  var lenPx = function(){ return parseFloat(L()) || 190; };
+  var G = 9.2, DAMP = 0.995, IDLE = 0.0006;
+
+  function paint(){
+    var l = lenPx();
+    if (rope){ rope.style.transform = 'rotate(' + ang + 'rad)'; }
+    body.style.transform = 'translate(-50%,-50%) translate(' + Math.sin(ang) * l + 'px,' + (Math.cos(ang) - 1) * l * -1 + 'px)';
+  }
+
+  function loop(){
+    if (!dragging){
+      vel += (-G / (lenPx() / 100)) * Math.sin(ang) * 0.016;
+      vel *= DAMP;
+      ang += vel * 0.016;
+      if (Math.abs(vel) < 0.0008 && Math.abs(ang) < 0.02){ ang *= 0.98; vel += (Math.random() - 0.5) * IDLE; }
+      paint();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function setFromPointer(clientX){
+    var rect = wrap.getBoundingClientRect();
+    var l = lenPx();
+    var dx = clientX - (rect.left + rect.width / 2);
+    var a = Math.atan2(dx, l);
+    ang = Math.max(-1.35, Math.min(1.35, a));
+    paint();
+  }
+
+  body.addEventListener('pointerdown', function(e){
+    dragging = true; px = e.clientX; grabAng = ang; lastX = e.clientX; lastT = performance.now();
+    body.setPointerCapture(e.pointerId);
+  });
+  body.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    setFromPointer(e.clientX);
+    var now = performance.now();
+    var dt = Math.max(8, now - lastT) / 1000;
+    vel = (ang - grabAng) / Math.max(dt, 0.016);
+    lastX = e.clientX; lastT = now; grabAng = ang;
+  });
+  function release(){
+    if (!dragging) return;
+    dragging = false;
+    vel = Math.max(-4, Math.min(4, vel));
+  }
+  body.addEventListener('pointerup', release);
+  body.addEventListener('pointercancel', release);
+  body.addEventListener('pointerleave', release);
+
+  /* empujón inicial suave para que el visitante lo note */
+  ang = -0.42; vel = 0;
+  paint();
+  setTimeout(function(){ vel += 0.9; }, 420);
+  requestAnimationFrame(loop);
+})();
+</script>
+
 </body>
 </html>
