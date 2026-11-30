@@ -1449,16 +1449,16 @@ html.menu-open{overflow:hidden}
 /* ---------- péndulo del logo (hero) ---------- */
 .hero{position:relative}
 .pend{
-  position:absolute; top:-4px; right:6.5%; left:auto; width:1px; height:0;
+  position:absolute; top:86px; right:11%; left:auto; width:1px; height:0;
   z-index:3; pointer-events:none;
 }
 .pend-rope{
-  position:absolute; top:0; left:0; width:1px; height:var(--len,150px);
+  position:absolute; top:0; left:0; width:1px; height:var(--len,132px);
   background:linear-gradient(180deg, rgba(120,130,200,.05), rgba(120,130,200,.55));
   transform-origin:top center;
 }
 .pend-body{
-  position:absolute; top:var(--len,150px); left:0;
+  position:absolute; top:var(--len,132px); left:0;
   transform:translate(-50%,-50%);
   width:58px; height:58px; border-radius:16px;
   display:grid; place-items:center;
@@ -1470,12 +1470,12 @@ html.menu-open{overflow:hidden}
 .pend-body:active{cursor:grabbing}
 .pend-body svg{width:30px;height:30px}
 .pend-hint{
-  position:absolute; top:calc(var(--len,150px) + 46px); left:0;
+  position:absolute; top:calc(var(--len,132px) + 44px); left:0;
   transform:translateX(-50%);
   font-size:11px; letter-spacing:.12em; text-transform:uppercase;
   color:var(--muted); white-space:nowrap; opacity:.8;
 }
-@media (max-width:1020px){ .pend{display:none} }
+@media (max-width:1180px){ .pend{display:none} }
 @media (max-width:760px){
   .pend{--len:132px}
   .pend-body{width:54px;height:54px;border-radius:16px}
@@ -2398,7 +2398,7 @@ html.menu-open{overflow:hidden}
     var l = lenPx();
     var dx = clientX - (rect.left + rect.width / 2);
     var a = -Math.atan2(dx, l);
-    ang = Math.max(-1.35, Math.min(1.35, a));
+    ang = Math.max(-0.85, Math.min(0.85, a));
     paint();
   }
 
